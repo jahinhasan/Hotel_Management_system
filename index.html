@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<title>🏨 Hotel Management System</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #111827;
+    --muted: #334155;
+    --text: #f1f5f9;
+    --accent: #6366f1;
+    --accent-hover: #4f46e5;
+    --border: #1e293b;
+    --danger: #ef4444;
+    --ok: #10b981;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", Roboto, system-ui, sans-serif;
+    font-size: 15px;
+  }
+
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 24px; background: var(--panel);
+    border-bottom: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    position: sticky; top: 0; z-index: 50;
+  }
+  header h1 { font-size: 20px; font-weight: 600; margin:0; }
+
+  nav { display:flex; flex-wrap:wrap; gap:8px; }
+  nav button {
+    background: none; color: var(--text);
+    border: 1px solid transparent; padding: 8px 14px; border-radius: 8px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  nav button:hover { background: var(--accent-hover); }
+  nav button.active { background: var(--accent); border-color: var(--accent-hover); }
+  nav button.secondary { background:#1e293b; border:1px solid var(--accent); }
+
+  main { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+
+  section.card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2); margin-bottom: 24px; overflow: hidden;
+  }
+  .card h2 { margin:0; padding:14px 18px; border-bottom:1px solid var(--border); font-size:18px; font-weight:600; background:#1e293b; }
+  .card .body { padding: 20px; }
+
+  .row { display:flex; flex-wrap:wrap; gap:14px; }
+  .col-2 { flex: 0 0 calc(20% - 14px); }
+  .col-3 { flex: 0 0 calc(25% - 14px); }
+  .col-4 { flex: 0 0 calc(33.33% - 14px); }
+  .col-6 { flex: 0 0 calc(50% - 14px); }
+  .col-8 { flex: 0 0 calc(66.66% - 14px); }
+  .col-12 { flex: 0 0 100%; }
+
+  label { display:block; margin-bottom:6px; color:#94a3b8; font-size:14px; }
+  input, select, textarea {
+    width:100%; padding: 11px 12px; background:#0b1020;
+    border:1px solid var(--muted); border-radius:10px; color:var(--text); font-size:15px; transition: all .2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); outline:none; box-shadow: 0 0 6px var(--accent-hover); }
+
+  .btn {
+    padding: 11px 16px; border:none; border-radius:10px; cursor:pointer;
+    background: var(--accent); color:white; font-weight:600; transition: all .2s;
+  }
+  .btn:hover { background: var(--accent-hover); }
+  .btn:disabled { opacity:.6; cursor:not-allowed; }
+  .btn.secondary { background:#1e293b; border:1px solid var(--accent); }
+  .right { display:flex; gap:10px; justify-content:flex-end; }
+
+  table { width:100%; border-collapse:collapse; margin-top: 14px; }
+  th, td { padding: 12px; border-bottom:1px solid var(--border); text-align:left; }
+  th { background:#1e293b; color:#cbd5e1; text-transform:uppercase; font-size:13px; }
+  tr:hover td { background: rgba(99,102,241,0.08); }
+
+  .pill { background: rgba(99,102,241,0.2); color: var(--accent); padding: 3px 8px; border-radius: 999px; font-size: 13px; }
+
+  .muted { color:#94a3b8; }
+  .hide { display:none !important; }
+
+  #msg {
+    position:fixed; right:16px; bottom:16px; padding:10px 14px;
+    background:var(--panel); border:1px solid var(--border); border-radius:10px;
+    box-shadow:0 5px 15px rgba(0,0,0,.4); transition: opacity .3s;
+  }
+
+  @media(max-width: 768px){
+    .col-3,.col-4,.col-6,.col-8,.col-12{flex:0 0 100%;}
+    nav{justify-content:center;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏨 Hotel Management System</h1>
+  <nav id="nav" class="hide">
+    <button data-goto="dashboard">Dashboard</button>
+    <button data-goto="rooms">Rooms</button>
+    <button data-goto="customers">Customers</button>
+    <button data-goto="bookings">Bookings</button>
+    <button data-goto="staff">Staff</button>
+    <button data-goto="payments">Payments</button>
+    <button data-goto="feedback">Feedback</button>
+    <button id="logoutBtn" class="secondary">Logout</button>
+  </nav>
+</header>
+
+<main>
+  <!-- LOGIN -->
+  <section id="login" class="card">
+    <h2>Login</h2>
+    <div class="body">
+      <div class="row">
+        <div class="col-4"><label>Email</label><input id="email" value="admin@hotel.com"></div>
+        <div class="col-4"><label>Password</label><input id="password" type="password" value="admin123"></div>
+        <div class="col-4" style="display:flex;align-items:end;"><button id="loginBtn" class="btn">Login</button></div>
+      </div>
+      <p id="loginStatus" style="color:var(--danger);margin-top:6px;"></p>
+    </div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="card hide">
+    <h2>Dashboard</h2>
+    <div class="body row">
+      <div class="col-4 card"><div class="body"><b>Total Rooms</b><div id="statRooms" style="font-size:24px;">0</div></div></div>
+      <div class="col-4 card"><div class="body"><b>Total Bookings</b><div id="statBookings" style="font-size:24px;">0</div></div></div>
+      <div class="col-4 card"><div class="body"><b>Total Revenue</b><div id="statRevenue" style="font-size:24px;">$0.00</div></div></div>
+    </div>
+    <div class="body">
+      <h3 style="margin-top:10px;">Recent Bookings</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Customer</th><th>Room</th><th>Check-in</th><th>Check-out</th><th>Status</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="recentBookingsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ROOMS -->
+  <section id="rooms" class="card hide">
+    <h2>Rooms</h2>
+    <div class="body">
+      <div class="row">
+        <div class="col-3"><label>Room No</label><input id="roomNo" placeholder="101" /></div>
+        <div class="col-3"><label>Type</label>
+          <select id="roomType">
+            <option>Single</option><option>Double</option><option>Deluxe</option><option>Suite</option>
+          </select>
+        </div>
+        <div class="col-3"><label>Price</label><input id="roomPrice" type="number" value="1000" /></div>
+        <div class="col-3"><label>Status</label>
+          <select id="roomStatus"><option>available</option><option>booked</option><option>maintenance</option></select>
+        </div>
+      </div>
+      <div class="right" style="margin-top:8px">
+        <button class="btn" id="addRoomBtn">Add Room</button>
+      </div>
+
+      <table>
+        <thead><tr><th>Room No</th><th>Type</th><th>Price</th><th>Status</th></tr></thead>
+        <tbody id="roomsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- CUSTOMERS -->
+  <section id="customers" class="card hide">
+    <h2>Customers</h2>
+    <div class="body">
+      <div class="row">
+        <div class="col-3"><label>Name</label><input id="custName" /></div>
+        <div class="col-3"><label>Contact</label><input id="custContact" /></div>
+        <div class="col-3"><label>Email</label><input id="custEmail" /></div>
+        <div class="col-3"><label>Address</label><input id="custAddress" /></div>
+      </div>
+      <div class="right" style="margin-top:8px">
+        <button class="btn" id="addCustomerBtn">Add Customer</button>
+      </div>
+
+      <table>
+        <thead><tr><th>ID</th><th>Name</th><th>Contact</th><th>Email</th><th>Address</th></tr></thead>
+        <tbody id="customersBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- BOOKINGS -->
+  <section id="bookings" class="card hide">
+    <h2>Bookings</h2>
+    <div class="body">
+      <div class="row">
+        <div class="col-3"><label>Guest name (optional)</label><input id="bookingGuest" placeholder="auto-create customer" /></div>
+        <div class="col-3"><label>Room</label>
+          <select id="bookingRoom"><option value="" disabled selected>— select a room —</option></select>
+        </div>
+        <div class="col-2"><label>Check-in</label><input id="checkIn" type="date" /></div>
+        <div class="col-2"><label>Check-out</label><input id="checkOut" type="date" /></div>
+        <div class="col-2"><label>Amount</label><input id="bookingAmount" type="number" value="0" /></div>
+      </div>
+      <div class="right" style="margin-top:8px">
+        <button class="btn" id="saveBookingBtn">Save Booking</button>
+      </div>
+
+      <table>
+        <thead><tr><th>ID</th><th>Customer</th><th>Room</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr></thead>
+        <tbody id="bookingsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- STAFF -->
+  <section id="staff" class="card hide">
+    <h2>Staff</h2>
+    <div class="body">
+      <div class="row">
+        <div class="col-4"><label>Name</label><input id="staffName" /></div>
+        <div class="col-4"><label>Role</label>
+          <select id="staffRole"><option>manager</option><option>admin</option></select>
+        </div>
+        <div class="col-4"><label>Contact</label><input id="staffContact" /></div>
+      </div>
+      <div class="right" style="margin-top:8px">
+        <button class="btn" id="addStaffBtn">Add Staff</button>
+      </div>
+
+      <table>
+        <thead><tr><th>ID</th><th>Name</th><th>Role</th><th>Contact</th></tr></thead>
+        <tbody id="staffBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- PAYMENTS -->
+  <section id="payments" class="card hide">
+    <h2>Payments</h2>
+    <div class="body">
+      <div class="row">
+        <div class="col-4"><label>Booking ID</label><input id="payBookingId" type="number" /></div>
+        <div class="col-4"><label>Amount</label><input id="payAmount" type="number" /></div>
+        <div class="col-4"><label>Method</label>
+          <select id="payMethod"><option>cash</option><option>card</option><option>mobile</option></select>
+        </div>
+      </div>
+      <div class="right" style="margin-top:8px">
+        <button class="btn" id="addPaymentBtn">Add Payment</button>
+      </div>
+
+      <table>
+        <thead><tr><th>ID</th><th>Booking</th><th>Guest</th><th>Amount</th><th>Date</th><th>Method</th></tr></thead>
+        <tbody id="paymentsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- FEEDBACK -->
+  <section id="feedback" class="card hide">
+    <h2>Feedback</h2>
+    <div class="body">
+      <div class="row">
+        <div class="col-8"><label>Message</label><input id="fbMessage" placeholder="Share feedback..." /></div>
+        <div class="col-4" style="display:flex;align-items:end;justify-content:flex-end">
+          <button class="btn" id="addFeedbackBtn">Submit</button>
+        </div>
+      </div>
+
+      <ul id="feedbackList" style="margin-top:12px;padding-left:18px"></ul>
+    </div>
+  </section>
+</main>
+
+<div id="msg" class="hide"></div>
+
+<script>
+/* ==================== CONFIG ==================== */
+const API = "api";
+
+/* ==================== UTIL ==================== */
+const qs = sel => document.querySelector(sel);
+const qsa = sel => [...document.querySelectorAll(sel)];
+const toast = (t, ok=true) => {
+  const m = qs('#msg'); m.textContent = t;
+  m.style.borderColor = ok ? 'var(--ok)' : 'var(--danger)';
+  m.classList.remove('hide');
+  clearTimeout(window._toastTO); window._toastTO = setTimeout(()=>m.classList.add('hide'), 2200);
+};
+const setActiveNav = id => {
+  qsa('nav button[data-goto]').forEach(b => b.classList.toggle('active', b.dataset.goto===id));
+};
+const show = id => { qsa('main > section.card').forEach(s => s.classList.add('hide')); qs('#'+id).classList.remove('hide'); setActiveNav(id); };
+async function jget(url)  { const r = await fetch(url,{credentials:'include'}); const t = await r.text(); try{ return JSON.parse(t);}catch(e){ throw new Error(t);} }
+async function jpost(url, body) { const r = await fetch(url,{method:'POST',headers:{'Content-Type': 'application/json'},credentials:'include',body:JSON.stringify(body)}); const t = await r.text(); try{ return JSON.parse(t);}catch(e){ throw new Error(t);} }
+const money = n => `$${(Number(n||0)).toFixed(2)}`;
+
+/* ==================== NAV ==================== */
+qs('#nav').addEventListener('click', e=>{
+  const g = e.target.getAttribute('data-goto'); if (!g) return;
+  show(g);
+  if (g==='dashboard') refreshDashboard();
+  if (g==='rooms') loadRooms();
+  if (g==='customers') loadCustomers();
+  if (g==='bookings') { loadRoomsForBooking(); loadBookings(); }
+  if (g==='staff') loadStaff();
+  if (g==='payments') loadPayments();
+  if (g==='feedback') loadFeedback();
+});
+
+/* ==================== AUTH ==================== */
+qs('#loginBtn').addEventListener('click', async ()=>{
+  try {
+    const email = qs('#email').value.trim();
+    const password = qs('#password').value;
+    const res = await jpost(`${API}/login.php`, { email, password });
+    if (res.success || res.ok) {
+      qs('#nav').classList.remove('hide');
+      show('dashboard');
+      refreshDashboard();
+    } else qs('#loginStatus').textContent = res.message || 'Invalid credentials';
+  } catch (err) { qs('#loginStatus').textContent = 'Login error: '+err.message; }
+});
+qs('#logoutBtn').addEventListener('click', async ()=>{
+  await fetch(`${API}/logout.php`, {credentials:'include'});
+  location.reload();
+});
+
+/* ==================== DASHBOARD ==================== */
+async function refreshDashboard(){
+  try {
+    const rooms = await jget(`${API}/rooms.php`);
+    const bookings = await jget(`${API}/bookings.php`);
+    const payments = await jget(`${API}/payments.php`);
+    qs('#statRooms').textContent = (rooms||[]).length;
+    qs('#statBookings').textContent = (bookings||[]).length;
+    const tot = (payments||[]).reduce((s,p)=>s+Number(p.amount||0),0);
+    qs('#statRevenue').textContent = money(tot);
+    qs('#recentBookingsBody').innerHTML = (bookings||[]).slice(0,8).map(b=>`
+      <tr>
+        <td>${b.id}</td>
+        <td>${b.customer_name || b.customer_id || '-'}</td>
+        <td>${b.room_number || b.room_id || '-'}</td>
+        <td>${b.checkin}</td>
+        <td>${b.checkout}</td>
+        <td><span class="pill">${b.status}</span></td>
+        <td style="display:flex; gap:6px;">
+          <button class="btn" style="padding:4px 8px;font-size:13px;" onclick="viewBooking(${b.id})">👁</button>
+          <button class="btn" style="padding:4px 8px;font-size:13px;background:#10b981;" onclick="editBooking(${b.id})">✏️</button>
+          <button class="btn" style="padding:4px 8px;font-size:13px;background:#ef4444;" onclick="deleteBooking(${b.id})">🗑</button>
+        </td>
+      </tr>`).join('');
+  } catch (e){ /* ignore for dashboard */ }
+}
+
+/* ---- Booking action helpers (dashboard) ---- */
+async function viewBooking(id){
+  try {
+    const data = await jget(`${API}/bookings.php`);
+    const b = (data||[]).find(x => String(x.id) === String(id));
+    if (!b) return toast('Booking not found', false);
+    alert(`Booking #${b.id}
+Customer: ${b.customer_name || '-'}
+Room: ${b.room_number || '-'}
+Check-in: ${b.checkin}
+Check-out: ${b.checkout}
+Status: ${b.status}`);
+  } catch (e) { toast('View failed', false); console.error(e); }
+}
+async function editBooking(id){
+  try {
+    const checkin = prompt("Enter new check-in date (YYYY-MM-DD):");
+    const checkout = prompt("Enter new check-out date (YYYY-MM-DD):");
+    if (!checkin || !checkout) return;
+    const res = await fetch(`${API}/bookings.php`, {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      credentials: "include",
+      body: JSON.stringify({ id, checkin, checkout })
+    });
+    const j = await res.json();
+    if (j.success) { toast("Booking updated"); refreshDashboard(); }
+    else toast(j.message || "Update failed", false);
+  } catch (e) { toast("Update error", false); console.error(e); }
+}
+async function deleteBooking(id){
+  if (!confirm("Delete this booking?")) return;
+  try {
+    const res = await fetch(`${API}/bookings.php?id=${encodeURIComponent(id)}`, { method: "DELETE", credentials: "include" });
+    const j = await res.json();
+    if (j.success) { toast("Booking deleted"); refreshDashboard(); }
+    else toast(j.message || "Delete failed", false);
+  } catch (e) { toast("Delete error", false); console.error(e); }
+}
+
+/* ==================== ROOMS ==================== */
+async function loadRooms(){
+  try {
+    const data = await jget(`${API}/rooms.php`);
+    qs('#roomsBody').innerHTML = (data||[]).map(r=>`
+      <tr>
+        <td>${r.room_number}</td><td>${r.type}</td><td>${money(r.price)}</td>
+        <td><span class="pill">${r.status}</span></td>
+      </tr>`).join('');
+  } catch (e){ toast('Rooms load failed', false); console.error(e); }
+}
+qs('#addRoomBtn').addEventListener('click', async ()=>{
+  const payload = {
+    room_number: qs('#roomNo').value.trim(),
+    type: qs('#roomType').value,
+    price: Number(qs('#roomPrice').value||0),
+    status: qs('#roomStatus').value
+  };
+  if (!payload.room_number) return toast('Room number required', false);
+  try {
+    const res = await jpost(`${API}/rooms.php`, payload);
+    if (res.success || res.id) { toast('Room added'); loadRooms(); }
+    else toast(res.message||'Failed to add room', false);
+  } catch (e){ toast('Add room error', false); console.error(e); }
+});
+
+/* ==================== CUSTOMERS ==================== */
+async function loadCustomers(){
+  try {
+    const data = await jget(`${API}/customers.php`);
+    qs('#customersBody').innerHTML = (data||[]).map(c=>`
+      <tr>
+        <td>${c.id}</td><td>${c.name}</td><td>${c.contact||''}</td><td>${c.email||''}</td><td>${c.address||''}</td>
+      </tr>`).join('');
+  } catch (e){ toast('Customers load failed', false); console.error(e); }
+}
+qs('#addCustomerBtn').addEventListener('click', async ()=>{
+  const payload = {
+    name: qs('#custName').value.trim(),
+    contact: qs('#custContact').value.trim(),
+    email: qs('#custEmail').value.trim(),
+    address: qs('#custAddress').value.trim()
+  };
+  if (!payload.name) return toast('Name required', false);
+  try {
+    const res = await jpost(`${API}/customers.php`, payload);
+    if (res.success || res.id) { toast('Customer saved'); loadCustomers(); }
+    else toast(res.message||'Failed to save customer', false);
+  } catch (e){ toast('Add customer error', false); console.error(e); }
+});
+
+/* ==================== BOOKINGS ==================== */
+async function loadRoomsForBooking(){
+  try {
+    const data = await jget(`${API}/rooms.php`);
+    const sel = qs('#bookingRoom');
+    sel.innerHTML = `<option value="" disabled selected>— select a room —</option>` +
+      (data||[]).map(r=>`<option value="${r.id}">${r.room_number} — ${r.type}</option>`).join('');
+  } catch(e){ console.error(e); }
+}
+async function loadBookings(){
+  try {
+    const data = await jget(`${API}/bookings.php`);
+    qs('#bookingsBody').innerHTML = (data||[]).map(b=>`
+      <tr>
+        <td>${b.id}</td>
+        <td>${b.customer_name || b.customer_id || '-'}</td>
+        <td>${b.room_number || b.room_id || '-'}</td>
+        <td>${b.checkin}</td>
+        <td>${b.checkout}</td>
+        <td><span class="pill">${b.status}</span></td>
+      </tr>`).join('');
+  } catch (e){ toast('Bookings load failed', false); console.error(e); }
+}
+qs('#saveBookingBtn').addEventListener('click', async ()=>{
+  const payload = {
+    room_id: qs('#bookingRoom').value,
+    checkin: qs('#checkIn').value,
+    checkout: qs('#checkOut').value,
+    amount: Number(qs('#bookingAmount').value||0),
+    status: "Booked"
+  };
+  const guest = qs('#bookingGuest').value.trim();
+  if (!payload.room_id || !payload.checkin || !payload.checkout) return toast('Room, dates required', false);
+  try {
+    if (guest) {
+      const c = await jpost(`${API}/customers.php`, { name: guest });
+      if (c && c.id) payload.customer_id = c.id;
+    }
+    const res = await jpost(`${API}/bookings.php`, payload);
+    if (res.success || res.id) { toast('Booking created'); loadBookings(); loadRoomsForBooking(); }
+    else toast(res.message||'Booking failed', false);
+  } catch (e){ toast('Booking error', false); console.error(e); }
+});
+
+/* ==================== STAFF ==================== */
+async function loadStaff(){
+  try {
+    const data = await jget(`${API}/staff.php`);
+    qs('#staffBody').innerHTML = (data||[]).map(s=>`
+      <tr><td>${s.id}</td><td>${s.name}</td><td>${s.role}</td><td>${s.contact||''}</td></tr>
+    `).join('');
+  } catch(e){ toast('Staff load failed', false); console.error(e); }
+}
+qs('#addStaffBtn').addEventListener('click', async ()=>{
+  const payload = { name: qs('#staffName').value.trim(), role: qs('#staffRole').value, contact: qs('#staffContact').value.trim() };
+  if (!payload.name) return toast('Staff name required', false);
+  try {
+    const res = await jpost(`${API}/staff.php`, payload);
+    if (res.success || res.id) { toast('Staff added'); loadStaff(); }
+    else toast(res.message||'Failed to add staff', false);
+  } catch(e){ toast('Add staff error', false); console.error(e); }
+});
+
+/* ==================== PAYMENTS ==================== */
+async function loadPayments(){
+  try {
+    const data = await jget(`${API}/payments.php`);
+    const tot = (data||[]).reduce((s,p)=>s+Number(p.amount||0),0);
+    qs('#paymentsBody').innerHTML = (data||[]).map(p=>`
+      <tr>
+        <td>${p.id}</td><td>${p.booking_id}</td><td>${p.guest_name||''}</td>
+        <td>${money(p.amount)}</td><td>${p.date||''}</td><td>${p.method}</td>
+      </tr>`).join('');
+    qs('#statRevenue').textContent = money(tot);
+  } catch(e){ toast('Payments load failed', false); console.error(e); }
+}
+qs('#addPaymentBtn').addEventListener('click', async ()=>{
+  const payload = { booking_id:Number(qs('#payBookingId').value||0), amount:Number(qs('#payAmount').value||0), method:qs('#payMethod').value };
+  if (!payload.booking_id || payload.amount<=0) return toast('Booking ID and valid amount required', false);
+  try {
+    const res = await jpost(`${API}/payments.php`, payload);
+    if (res.success || res.id) { toast('Payment recorded'); loadPayments(); }
+    else toast(res.message||'Failed to add payment', false);
+  } catch(e){ toast('Add payment error', false); console.error(e); }
+});
+
+/* ==================== FEEDBACK ==================== */
+async function loadFeedback(){
+  try {
+    const data = await jget(`${API}/feedback.php`);
+    qs('#feedbackList').innerHTML = (data||[]).map(f=>`<li><b>${f.guest_name||'Guest'}:</b> ${f.message}</li>`).join('');
+  } catch(e){ toast('Feedback load failed', false); console.error(e); }
+}
+qs('#addFeedbackBtn').addEventListener('click', async ()=>{
+  const message = qs('#fbMessage').value.trim(); if (!message) return;
+  try {
+    const res = await jpost(`${API}/feedback.php`, { message });
+    if (res.success || res.id) { qs('#fbMessage').value=''; toast('Thanks for your feedback'); loadFeedback(); }
+    else toast(res.message||'Could not submit feedback', false);
+  } catch(e){ toast('Feedback error', false); console.error(e); }
+});
+
+/* ==================== INIT ==================== */
+(async function init(){
+  try {
+    const s = await jget(`${API}/check_session.php`);
+    if (s.loggedIn) {
+      qs('#nav').classList.remove('hide');
+      show('dashboard');
+      refreshDashboard();
+      return;
+    }
+  } catch {}
+  // Not logged in
+  show('login');
+})();
+</script>
+</body>
+</html>
